@@ -183,7 +183,7 @@ USE_CLOUD_INIT="no"
 AGENT_DISK="no"
 
 WORK_DIR="$(mktemp -d)"
-trap 'rm -rf "$WORK_DIR"' EXIT
+trap 'vm_report_exit 2>/dev/null; rm -rf "$WORK_DIR"' EXIT
 
 msg_info "Retrieving the ${APP} CHR disk image"
 msg_ok "${CL}${BL}${URL}${CL}"
