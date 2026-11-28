@@ -214,9 +214,14 @@ msg_info "Decompressing $(basename "$CACHE_FILE")"
 xz -dc "$CACHE_FILE" >"$IMAGE_FILE"
 msg_ok "Decompressed $(basename "$IMAGE_FILE")"
 
-# Only the arm64 build has no agent to wait for. On amd64 the wait is what
-# finds the address of a VM on a LAN bridge, where Incus runs no DHCP.
-[[ "$HAOS_ARTIFACT" == haos_ova-* ]] || VM_AGENT_TIMEOUT="${VM_AGENT_TIMEOUT:-15}"
+# On amd64 the agent wait is what finds the address of a VM on a LAN bridge,
+# where Incus runs no DHCP. The arm64 builds up to 18.x ship no agent at all:
+# their address comes from this host's neighbour table once HAOS has its
+# lease, which on a first boot takes a while.
+if [[ "$HAOS_ARTIFACT" != haos_ova-* ]]; then
+  VM_AGENT_TIMEOUT="${VM_AGENT_TIMEOUT:-0}"
+  VM_IP_TIMEOUT="${VM_IP_TIMEOUT:-180}"
+fi
 incus_vm_create "$IMAGE_FILE" "$HN" "$DISK_SIZE"
 
 msg_ok "Completed successfully!"
@@ -225,8 +230,9 @@ if [[ -n "${VM_IP:-}" ]]; then
   echo -e "${TAB}${GATEWAY}${BGN}Address: ${VM_IP}${CL}"
   echo -e "${TAB}${GATEWAY}${BGN}Web UI:  ${CL}http://${VM_IP}:8123"
 else
-  echo -e "${TAB}${GATEWAY}${BGN}Address: ${CL}not known yet - run: incus list ${HN}"
-  echo -e "${TAB}${GATEWAY}${BGN}Web UI:  ${CL}port 8123 on that address"
+  MAC_ADDR="$(incus config get "$HN" volatile.eth0.hwaddr 2>/dev/null || true)"
+  echo -e "${TAB}${GATEWAY}${BGN}Address: ${CL}not known yet${MAC_ADDR:+ - your router lists it under MAC ${MAC_ADDR}}"
+  echo -e "${TAB}${GATEWAY}${BGN}Web UI:  ${CL}http://homeassistant.local:8123 once it has booted"
 fi
 echo -e "${TAB}${GATEWAY}${BGN}Console: ${CL}incus console ${HN}"
 if incus exec "$HN" -- true >/dev/null 2>&1; then
