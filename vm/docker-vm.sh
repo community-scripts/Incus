@@ -215,7 +215,7 @@ CACHE_FILE="$(vm_image_cache_path "$URL")"
 vm_fetch_image "$URL" "$CACHE_FILE" --cache --min-bytes $((100 * 1024 * 1024)) || exit 115
 
 WORK_DIR="$(mktemp -d)"
-trap 'rm -rf "$WORK_DIR"' EXIT
+trap 'vm_report_exit 2>/dev/null; rm -rf "$WORK_DIR"' EXIT
 
 # Work on a copy: everything below rewrites the image, and the cache has to stay
 # the untouched vendor download for the next run.

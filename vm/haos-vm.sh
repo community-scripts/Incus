@@ -200,7 +200,7 @@ AGENT_DISK="no"
 command -v xz >/dev/null 2>&1 || fatal "xz is required to unpack the Home Assistant OS image - install xz-utils"
 
 WORK_DIR="$(mktemp -d)"
-trap 'rm -rf "$WORK_DIR"' EXIT
+trap 'vm_report_exit 2>/dev/null; rm -rf "$WORK_DIR"' EXIT
 
 msg_info "Retrieving the ${APP} ${BRANCH} disk image"
 msg_ok "${CL}${BL}${URL}${CL}"
