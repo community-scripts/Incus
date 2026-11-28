@@ -597,6 +597,7 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 
   - #### 🐞 Bug Fixes
 
+    - FreshRSS: add missing PHP extensions through setup_php [@MickLesk](https://github.com/MickLesk) ([#19135](https://github.com/community-scripts/ProxmoxVE/pull/19135))
     - Garage: use published stable releases for install and update [@mormied22](https://github.com/mormied22) ([#19084](https://github.com/community-scripts/ProxmoxVE/pull/19084))
 
 ### 💾 Core
@@ -607,6 +608,12 @@ Exercise vigilance regarding copycat or coat-tailing sites that seek to exploit 
 - PHP: Keep Sury from pulling a second PHP in, and read the version from packages [@MickLesk](https://github.com/MickLesk) ([core#316](https://github.com/community-scripts/core/pull/316))
 - Give PVE containers from linuxcontainers.org images the Proxmox templates Base set [@MickLesk](https://github.com/MickLesk) ([core#315](https://github.com/community-scripts/core/pull/315))
 - PHP: keep modules, pools and settings when setup_php changes the PHP version [@MickLesk](https://github.com/MickLesk) ([core#314](https://github.com/community-scripts/core/pull/314))
+
+### 🧰 Tools
+
+  - #### 🐞 Bug Fixes
+
+    - PVE Post Install: say so when it runs outside Proxmox VE [@MickLesk](https://github.com/MickLesk) ([#19145](https://github.com/community-scripts/ProxmoxVE/pull/19145))
 
 ### 📚 Documentation
 
