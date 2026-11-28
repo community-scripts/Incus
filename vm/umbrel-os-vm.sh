@@ -50,7 +50,7 @@ vm_preflight
 
 case "$(_cs_host_arch)" in
 x86_64 | amd64) ;;
-*) fatal "Umbrel OS is published for amd64 only - this host is $(_cs_host_arch)" ;;
+*) fatal "Umbrel OS is published for amd64 only - the Incus server is $(_cs_host_arch)" ;;
 esac
 
 function default_settings() {

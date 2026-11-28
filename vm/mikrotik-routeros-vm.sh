@@ -53,7 +53,7 @@ vm_preflight
 
 case "$(_cs_host_arch)" in
 x86_64 | amd64) ;;
-*) fatal "The RouterOS CHR image is x86_64 only - this host is $(_cs_host_arch)" ;;
+*) fatal "The RouterOS CHR image is x86_64 only - the Incus server is $(_cs_host_arch)" ;;
 esac
 
 # The stable release feed. Deliberately not the changelog page the Proxmox
