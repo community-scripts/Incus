@@ -61,6 +61,8 @@ function update_script() {
     $STD bin/console kimai:update
     msg_ok "Updated Kimai"
 
+    $STD a2enmod rewrite
+
     msg_info "Starting Apache2"
     systemctl start apache2
     msg_ok "Started Apache2"
