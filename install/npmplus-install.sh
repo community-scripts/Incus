@@ -28,7 +28,8 @@ msg_ok "Installed Docker & Compose"
 
 msg_info "Fetching NPMplus"
 cd /opt
-curl -fsSL "https://raw.githubusercontent.com/ZoeyVid/NPMplus/refs/heads/develop/compose.yaml" -o compose.yaml
+RELEASE=$(get_latest_github_release "ZoeyVid/NPMplus")
+download_file "https://raw.githubusercontent.com/ZoeyVid/NPMplus/refs/tags/${RELEASE}/compose.yaml" compose.yaml
 msg_ok "Fetched NPMplus"
 
 attempts=0
@@ -57,11 +58,18 @@ ACME_EMAIL_INPUT="${var_npmplus_acme_email:-}"
 [[ -n "$ACME_EMAIL_INPUT" ]] || read -r -p "${TAB3}Enter your ACME Email (optional, press ENTER to skip): " ACME_EMAIL_INPUT || true
 
 ADMIN_PASS=$(random_password 20)
-yq -i "
-  .services.npmplus.environment |=
-    (map(select(. != \"TZ=*\" and . != \"ACME_EMAIL=*\" and . != \"INITIAL_ADMIN_EMAIL=*\" and . != \"INITIAL_ADMIN_PASSWORD=*\")) +
-    [\"TZ=$TZ_INPUT\", \"ACME_EMAIL=$ACME_EMAIL_INPUT\", \"INITIAL_ADMIN_EMAIL=admin@local.com\", \"INITIAL_ADMIN_PASSWORD=${ADMIN_PASS}\"])
-" /opt/compose.yaml
+if [[ "$(yq '.services.npmplus.environment | tag' /opt/compose.yaml)" == "!!map" ]]; then
+  yq -i "
+    .services.npmplus.environment +=
+      {\"TZ\": \"$TZ_INPUT\", \"ACME_ACCEPT_TOS\": \"true\", \"ACME_EMAIL\": \"$ACME_EMAIL_INPUT\", \"INITIAL_ADMIN_EMAIL\": \"admin@local.com\", \"INITIAL_ADMIN_PASSWORD\": \"${ADMIN_PASS}\"}
+  " /opt/compose.yaml
+else
+  yq -i "
+    .services.npmplus.environment |=
+      (map(select(. != \"TZ=*\" and . != \"ACME_ACCEPT_TOS=*\" and . != \"ACME_EMAIL=*\" and . != \"INITIAL_ADMIN_EMAIL=*\" and . != \"INITIAL_ADMIN_PASSWORD=*\")) +
+      [\"TZ=$TZ_INPUT\", \"ACME_ACCEPT_TOS=true\", \"ACME_EMAIL=$ACME_EMAIL_INPUT\", \"INITIAL_ADMIN_EMAIL=admin@local.com\", \"INITIAL_ADMIN_PASSWORD=${ADMIN_PASS}\"])
+  " /opt/compose.yaml
+fi
 # nginx in the NPMplus image cannot parse a link-local resolver with a zone ID (fe80::1%eth0)
 DNS_SERVERS="$(awk '/^nameserver/ && $2 !~ /%/ {print $2}' /etc/resolv.conf)"
 if grep -qE '^nameserver[[:space:]]+[^[:space:]]*%' /etc/resolv.conf && [[ -n "$DNS_SERVERS" ]]; then
