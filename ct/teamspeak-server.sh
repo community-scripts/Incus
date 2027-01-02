@@ -41,15 +41,16 @@ update_deb_based() {
 
   RELEASE=$(curl -fsSL https://teamspeak.com/en/downloads/#server | grep -oP 'teamspeak3-server_linux_amd64-\K[0-9]+\.[0-9]+\.[0-9]+' | head -1)
   if [[ "${RELEASE}" != "$(cat ~/.teamspeak-server 2>/dev/null)" ]] || [[ ! -f ~/.teamspeak-server ]]; then
+    ensure_dependencies file python3
+    CLEAN_INSTALL=1 fetch_and_deploy_from_url "https://files.teamspeak-services.com/releases/server/${RELEASE}/teamspeak3-server_linux_amd64-${RELEASE}.tar.gz" "/opt/teamspeak-server-update"
+
     msg_info "Stopping Service"
     systemctl stop teamspeak-server
     msg_ok "Stopped Service"
 
     msg_info "Updating Teamspeak Server"
-    curl -fsSL "https://files.teamspeak-services.com/releases/server/${RELEASE}/teamspeak3-server_linux_amd64-${RELEASE}.tar.bz2" -o ts3server.tar.bz2
-    tar -xf ./ts3server.tar.bz2
-    cp -ru teamspeak3-server_linux_amd64/* /opt/teamspeak-server/
-    rm -f ~/ts3server.tar.bz*
+    cp -r /opt/teamspeak-server-update/. /opt/teamspeak-server/
+    rm -rf /opt/teamspeak-server-update
     echo "${RELEASE}" >~/.teamspeak-server
     msg_ok "Updated Teamspeak Server"
 
@@ -68,7 +69,8 @@ update_alpine() {
     exit
   fi
 
-  RELEASE=$(curl -fsSL https://teamspeak.com/en/downloads/#server | sed -n 's/.*teamspeak3-server_linux_amd64-\([0-9.]*[0-9]\).*/\1/p' | awk 'NR==1')
+  # 3.15.0 does not start on musl
+  RELEASE="3.13.9"
 
   if [ "${RELEASE}" != "$(cat ~/.teamspeak-server)" ] || [ ! -f ~/.teamspeak-server ]; then
     msg_info "Updating ${APP} LXC"
