@@ -32,7 +32,17 @@ function update_script() {
     exit
   fi
 
+  # Reinstall when the signed SCAP content is missing
+  if [[ ! -f /opt/patchmon/ssg-content/.ssg-version ]]; then
+    rm -f ~/.patchmon
+  fi
+
   if check_for_gh_release "PatchMon" "PatchMon/PatchMon"; then
+    msg_info "Downloading SCAP Content"
+    curl_with_retry "https://github.com/PatchMon/PatchMon/releases/download/${CHECK_UPDATE_RELEASE}/ssg-content-${CHECK_UPDATE_RELEASE}.tar.gz" "/tmp/ssg.tar.gz"
+    curl_with_retry "https://github.com/PatchMon/PatchMon/releases/download/${CHECK_UPDATE_RELEASE}/release-signatures-${CHECK_UPDATE_RELEASE}.tar.gz" "/tmp/ssg-signatures.tar.gz"
+    msg_ok "Downloaded SCAP Content"
+
     msg_info "Stopping Service"
     systemctl stop patchmon-server
     msg_ok "Stopped Service"
@@ -60,14 +70,12 @@ function update_script() {
         -e 's/^NODE_/APP_/' \
         -e '/^SERVER_*/d' \
         -e '/^# API*/,+2d' /opt/patchmon/.env
-      cat <<EOF >/opt/patchmon/.env
-SESSION_SECRET=$(openssl rand -hex 64)
-AI_ENCRYPTION_KEY=$(openssl rand -hex 64)
+      cat <<EOF >>/opt/patchmon/.env
 AGENT_BINARIES_DIR=/opt/patchmon/agents
 EOF
       sed -i -e '\|Directory|s|/backend||' \
         -e 's|^ExecStart=.*|ExecStart=/opt/patchmon/patchmon-server|' \
-        -e 's|^Environment=NODE_.*|EnvironmentFile=/opt/patchmon/.env|' \
+        -e 's|^Environment=NODE_.*|Environment=ENV_FILE=/opt/patchmon/.env|' \
         /etc/systemd/system/patchmon-server.service
       systemctl daemon-reload
       rm /opt/legacy.env
@@ -80,18 +88,17 @@ EOF
     mv /opt/patchmon/PatchMon /opt/patchmon/patchmon-server
 
     msg_info "Updating SCAP Content"
-    RELEASE=$(get_latest_github_release "ComplianceAsCode/content")
-    curl_with_retry "https://github.com/ComplianceAsCode/content/releases/download/v${RELEASE}/scap-security-guide-${RELEASE}.tar.gz" "/tmp/ssg.tar.gz"
     mkdir -p /opt/patchmon/ssg-content
     find /opt/patchmon/ssg-content -mindepth 1 -delete
-    tar -xzf /tmp/ssg.tar.gz -C /opt/patchmon/ssg-content --strip-components=1 --wildcards '*/ssg-*-ds.xml'
-    rm -f /tmp/ssg.tar.gz
+    tar -xzf /tmp/ssg.tar.gz -C /opt/patchmon/ssg-content --no-same-owner
+    tar -xzf /tmp/ssg-signatures.tar.gz -C /opt/patchmon/ssg-content --no-same-owner --strip-components=1 ssg
+    rm -f /tmp/ssg.tar.gz /tmp/ssg-signatures.tar.gz
     msg_ok "Updated SCAP Content"
 
     restore_backup
 
     msg_info "Fetching PatchMon agent binaries"
-    RELEASE=$(get_latest_github_release "PatchMon/PatchMon")
+    RELEASE=$(cat ~/.patchmon)
     [[ ! -d /opt/patchmon/agents ]] && mkdir -p /opt/patchmon/agents
     FILE_URL="https://github.com/PatchMon/PatchMon/releases/download/v${RELEASE}/patchmon-agent-"
     AGENT_NAME=(
@@ -105,11 +112,15 @@ EOF
       "freebsd-386"
       "windows-amd64.exe"
       "windows-arm64.exe"
+      "darwin-amd64"
+      "darwin-arm64"
     )
     for arch in "${AGENT_NAME[@]}"; do
       curl_with_retry "${FILE_URL}${arch}" "/opt/patchmon/agents/patchmon-agent-${arch}"
       [[ "${arch}" != *.exe ]] && chmod 755 "/opt/patchmon/agents/patchmon-agent-${arch}"
     done
+    curl_with_retry "https://github.com/PatchMon/PatchMon/releases/download/v${RELEASE}/PatchMonAgent.pkg" "/opt/patchmon/agents/PatchMonAgent.pkg"
+    curl_with_retry "https://github.com/PatchMon/PatchMon/releases/download/v${RELEASE}/PatchMonAgent.pkg.sig" "/opt/patchmon/agents/PatchMonAgent.pkg.sig"
     msg_ok "Fetched PatchMon agent binaries"
 
     msg_info "Starting Service"
