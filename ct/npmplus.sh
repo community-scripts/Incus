@@ -37,8 +37,18 @@ function update_script() {
     fi
   fi
 
-  msg_info "Pulling latest NPMplus container image"
   cd /opt
+  # Releases after 2026-12-19 do not start without it. Until then the image agreed by itself.
+  if ! grep -q 'ACME_ACCEPT_TOS' compose.yaml; then
+    command -v yq >/dev/null || $STD apk add yq
+    if [[ "$(yq '.services.npmplus.environment | tag' compose.yaml)" == "!!map" ]]; then
+      yq -i '.services.npmplus.environment.ACME_ACCEPT_TOS = "true"' compose.yaml
+    else
+      yq -i '.services.npmplus.environment += ["ACME_ACCEPT_TOS=true"]' compose.yaml
+    fi
+  fi
+
+  msg_info "Pulling latest NPMplus container image"
   $STD docker compose pull
   $STD docker compose up -d
   msg_ok "Updated NPMplus container"
