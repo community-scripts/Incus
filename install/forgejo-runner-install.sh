@@ -63,7 +63,7 @@ systemctl enable --now podman.socket
 msg_ok "Enabled Podman socket"
 
 msg_info "Installing Forgejo Runner"
-RUNNER_VERSION=$(curl -fsSL https://data.forgejo.org/api/v1/repos/forgejo/runner/releases/latest | jq -r .name | sed 's/^v//')
+RUNNER_VERSION=$(curl -fsSL "https://data.forgejo.org/api/v1/repos/forgejo/runner/releases?limit=50&draft=false&pre-release=false" | jq -r '.[].tag_name' | sed 's/^v//' | sort -V | tail -n1)
 curl -fsSL "https://code.forgejo.org/forgejo/runner/releases/download/v${RUNNER_VERSION}/forgejo-runner-${RUNNER_VERSION}-linux-$(arch_resolve)" -o /usr/local/bin/forgejo-runner
 chmod +x /usr/local/bin/forgejo-runner
 echo "${RUNNER_VERSION}" >~/.forgejo-runner
