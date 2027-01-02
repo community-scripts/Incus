@@ -38,7 +38,8 @@ function update_script() {
   NODE_VERSION="24" NODE_MODULE="yarn" setup_nodejs
 
   msg_info "Stopping ERPNext service"
-  $STD supervisorctl stop all
+  $STD supervisorctl stop frappe-bench-web: frappe-bench-workers:
+  $STD supervisorctl start frappe-bench-redis: || true
   msg_ok "Stopped ERPNext service"
 
   if dpkg -s wkhtmltox &>/dev/null; then
