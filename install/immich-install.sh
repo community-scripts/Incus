@@ -218,10 +218,11 @@ BASE_IMAGE="$BASE_REF"
 [[ "$BASE_REF" == *@sha256:* ]] && BASE_IMAGE="ghcr.io/immich-app/base-server-dev@${BASE_REF#*@}"
 if ! $STD apt install -y --no-install-recommends skopeo umoci; then
   msg_error "Could not install skopeo and umoci, which Immich needs for its image-processing libraries."
-  exit 105
+  exit 100
 fi
-OCI_DIR="$(mktemp -d)"
-OCI_BUNDLE="$(mktemp -d)"
+# 2 GB, and /tmp is a tmpfs sized by the host's RAM
+OCI_DIR="$(mktemp -d -p /var/tmp)"
+OCI_BUNDLE="$(mktemp -d -p /var/tmp)"
 if ! $STD skopeo copy --retry-times 3 --override-os linux --override-arch "$(arch_resolve amd64 arm64)" "docker://${BASE_IMAGE}" "oci:${OCI_DIR}:img"; then
   rm -rf "$OCI_DIR" "$OCI_BUNDLE"
   msg_error "Could not download Immich's base image (${BASE_IMAGE})."
@@ -232,7 +233,7 @@ fi
 if ! $STD umoci unpack --rootless --image "${OCI_DIR}:img" "$OCI_BUNDLE"; then
   rm -rf "$OCI_DIR" "$OCI_BUNDLE"
   msg_error "Could not unpack Immich's base image."
-  exit 105
+  exit 251
 fi
 # The libraries, headers and ImageMagick data, without the node runtime, global
 # node modules and ffmpeg of the node base image: this script provides those.
