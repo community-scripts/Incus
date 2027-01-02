@@ -20,7 +20,6 @@ msg_ok "Installed Dependencies"
 PG_VERSION="17" setup_postgresql
 PG_DB_NAME="patchmon_db" PG_DB_USER="patchmon_usr" setup_postgresql_db
 
-RELEASE="v2.0.2"
 fetch_and_deploy_gh_release "PatchMon" "PatchMon/PatchMon" "singlefile" "latest" "/opt/patchmon" "patchmon-server-linux-$(arch_resolve)"
 mv /opt/patchmon/PatchMon /opt/patchmon/patchmon-server
 
@@ -65,7 +64,7 @@ EOF
 msg_ok "Configured PatchMon"
 
 msg_info "Fetching PatchMon agent binaries"
-RELEASE=$(get_latest_github_release "PatchMon/PatchMon")
+RELEASE=$(cat ~/.patchmon)
 mkdir -p /opt/patchmon/agents
 FILE_URL="https://github.com/PatchMon/PatchMon/releases/download/v${RELEASE}/patchmon-agent-"
 AGENT_NAME=(
@@ -79,19 +78,24 @@ AGENT_NAME=(
   "freebsd-386"
   "windows-amd64.exe"
   "windows-arm64.exe"
+  "darwin-amd64"
+  "darwin-arm64"
 )
 for arch in "${AGENT_NAME[@]}"; do
   curl_with_retry "${FILE_URL}${arch}" "/opt/patchmon/agents/patchmon-agent-${arch}"
   [[ "${arch}" != *.exe ]] && chmod 755 "/opt/patchmon/agents/patchmon-agent-${arch}"
 done
+curl_with_retry "https://github.com/PatchMon/PatchMon/releases/download/v${RELEASE}/PatchMonAgent.pkg" "/opt/patchmon/agents/PatchMonAgent.pkg"
+curl_with_retry "https://github.com/PatchMon/PatchMon/releases/download/v${RELEASE}/PatchMonAgent.pkg.sig" "/opt/patchmon/agents/PatchMonAgent.pkg.sig"
 msg_ok "Fetched PatchMon agent binaries"
 
 msg_info "Fetching SCAP Content"
-RELEASE=$(get_latest_github_release "ComplianceAsCode/content")
-curl_with_retry "https://github.com/ComplianceAsCode/content/releases/download/v${RELEASE}/scap-security-guide-${RELEASE}.tar.gz" "/tmp/ssg.tar.gz"
+curl_with_retry "https://github.com/PatchMon/PatchMon/releases/download/v${RELEASE}/ssg-content-v${RELEASE}.tar.gz" "/tmp/ssg.tar.gz"
+curl_with_retry "https://github.com/PatchMon/PatchMon/releases/download/v${RELEASE}/release-signatures-v${RELEASE}.tar.gz" "/tmp/ssg-signatures.tar.gz"
 mkdir -p /opt/patchmon/ssg-content
-tar -xzf /tmp/ssg.tar.gz -C /opt/patchmon/ssg-content --strip-components=1 --wildcards '*/ssg-*-ds.xml'
-rm -f /tmp/ssg.tar.gz
+tar -xzf /tmp/ssg.tar.gz -C /opt/patchmon/ssg-content --no-same-owner
+tar -xzf /tmp/ssg-signatures.tar.gz -C /opt/patchmon/ssg-content --no-same-owner --strip-components=1 ssg
+rm -f /tmp/ssg.tar.gz /tmp/ssg-signatures.tar.gz
 msg_ok "Fetched SCAP Content"
 
 msg_info "Creating service"
