@@ -72,6 +72,8 @@ setup_deb_based() {
     systemctl daemon-reload
     systemctl stop rustdesk-api
     cd /var/lib/rustdesk-api
+    # a first start cut short here leaves a database that never gets its admin
+    rm -f data/rustdeskapi.db*
     $STD rustdesk-api reset-admin-pwd "$API_PASS"
     systemctl enable -q --now rustdesk-api
     msg_ok "Configured RustDesk API"
